@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA Data Storage – Encode / Decode</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6eb; --acc:#0f766e; --acc2:#e6f4f2; --err:#b42318; --ok:#067647; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1d2128; --ink:#e7e9ee; --muted:#98a2b3; --line:#2e333d; --acc:#2dd4bf; --acc2:#12312e; --err:#f97066; --ok:#47cd89; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:28px 24px 8px; max-width:980px; margin:auto; }
+  h1 { margin:0; font-size:24px; }
+  header p { margin:4px 0 0; color:var(--muted); }
+  main { max-width:980px; margin:auto; padding:12px 24px 48px; }
+  .tabs { display:flex; gap:6px; margin:16px 0; }
+  .tab { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:9px 18px; border-radius:999px; cursor:pointer; font-weight:600; }
+  .tab.active { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .panel { display:none; } .panel.active { display:block; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:30px; text-align:center; cursor:pointer; transition:.15s; color:var(--muted); }
+  .drop.over, .drop:hover { border-color:var(--acc); background:var(--acc2); }
+  .drop strong { color:var(--ink); display:block; font-size:16px; margin-bottom:4px; }
+  .drop .fname { color:var(--acc); font-weight:600; margin-top:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:18px 0; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  select, input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:700px){ .two { grid-template-columns:1fr; } }
+  button.go { background:var(--acc); color:#fff; border:0; padding:11px 22px; border-radius:10px; font-weight:700; font-size:15px; cursor:pointer; }
+  button.go:disabled { opacity:.5; cursor:wait; }
+  .result { margin-top:20px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+  .kpi { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .kpi b { display:block; font-size:20px; }
+  .kpi span { font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  td { border-top:1px solid var(--line); padding:5px 6px; vertical-align:top; }
+  td:first-child { color:var(--muted); width:45%; }
+  .seq { font-family:ui-monospace,Consolas,monospace; font-size:12px; word-break:break-all; background:var(--bg); border-radius:8px; padding:10px; }
+  .seq .p { color:var(--muted); }
+  .dl a { display:inline-block; margin:6px 8px 0 0; padding:8px 14px; border:1px solid var(--acc); color:var(--acc); border-radius:8px; text-decoration:none; font-weight:600; }
+  .msg { padding:10px 14px; border-radius:10px; margin:10px 0; font-weight:600; }
+  .msg.ok { background:color-mix(in srgb,var(--ok) 15%,transparent); color:var(--ok); }
+  .msg.err { background:color-mix(in srgb,var(--err) 15%,transparent); color:var(--err); }
+  .hint { color:var(--muted); font-size:13px; }
+  details { margin-top:10px; } summary { cursor:pointer; color:var(--muted); }
+  /* Lab branding */
+  .topbar { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .topbar .in { max-width:980px; margin:auto; padding:10px 24px; display:flex; align-items:center; gap:14px; }
+  .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); }
+  .brand img { height:46px; width:auto; }
+  .brand .badge { display:none; width:46px; height:46px; border-radius:10px; background:var(--acc); color:#fff; font-weight:800; align-items:center; justify-content:center; font-size:15px; }
+  .brand b { display:block; font-size:16px; line-height:1.2; }
+  .brand small { color:var(--muted); font-size:12.5px; }
+  .topbar nav { margin-left:auto; display:flex; gap:18px; }
+  .topbar nav a { color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; }
+  .topbar nav a:hover { color:var(--acc); }
+  @media (max-width:700px){ .topbar nav { display:none; } }
+  .hero { max-width:980px; margin:auto; padding:30px 24px 6px; }
+  .hero .kicker { color:var(--acc); font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+  .hero h1 { margin:4px 0 0; font-size:28px; }
+  .hero p { margin:6px 0 0; color:var(--muted); max-width:720px; }
+  h2.sec { font-size:20px; margin:40px 0 14px; }
+  .team { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .person { display:flex; gap:14px; align-items:center; }
+  .avatar { flex:none; width:58px; height:58px; border-radius:50%; background:var(--acc2); color:var(--acc); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px; }
+  .person b { display:block; font-size:16px; }
+  .role { display:inline-block; margin-top:3px; font-size:12px; font-weight:700; color:var(--acc); background:var(--acc2); padding:2px 9px; border-radius:999px; }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+  footer .in { max-width:980px; margin:auto; padding:18px 24px 28px; }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <a class="brand" href="#">
+    <img src="/static/logo.png" alt="Logo NEC, HUS-VNU" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <span class="badge">NEC</span>
+    <span><b>NEC Lab</b><small>VNU University of Science (HUS-VNU)</small></span>
+  </a>
+  <nav><a href="#tool">Công cụ</a><a href="#team">Thành viên</a></nav>
+</div></div>
+<header class="hero">
+  <div class="kicker">DNA Data Storage</div>
+  <h1>Lưu trữ dữ liệu số trên DNA</h1>
+  <p>Mã hóa tệp số thành oligo DNA và giải mã ngược lại, theo scheme Reed–Solomon của Meiser et al., <i>Nature Protocols</i> 2020.</p>
+</header>
+<main>
+  <h2 class="sec" id="tool" style="margin-top:18px">Công cụ Encode / Decode</h2>
+  <div class="tabs">
+    <button class="tab active" data-tab="enc">1. Encode</button>
+    <button class="tab" data-tab="sim">2. Mô phỏng sequencing</button>
+    <button class="tab" data-tab="dec">3. Decode</button>
+  </div>
+
+  <!-- ENCODE -->
+  <section class="panel active card" id="enc">
+    <div class="drop" data-input="encFile"><strong>Kéo thả tệp cần lưu vào DNA</strong>hoặc bấm để chọn tệp (văn bản, ảnh, âm thanh, video, …)<div class="fname"></div></div>
+    <input type="file" id="encFile" hidden>
+    <div class="grid">
+      <div><label>Dạng dữ liệu</label><select id="dataType"></select></div>
+      <div><label>Độ dài oligo (payload + primer)</label><select id="nuss"></select></div>
+      <div><label>Inner ECC (N−K)</label><input id="innerRed" type="number" min="1" max="10" value="2"></div>
+      <div><label>Outer ECC (n−k)/n</label><input id="outerRed" type="number" min="0.05" max="0.9" step="0.05" value="0.30"></div>
+    </div>
+    <button class="go" id="encGo">Encode</button>
+    <div class="result" id="encRes"></div>
+  </section>
+
+  <!-- SIMULATE -->
+  <section class="panel card" id="sim">
+    <p class="hint">Chưa có dữ liệu sequencing thật? Tạo reads giả lập từ tệp oligo (FASTA) để thử decoder: mất oligo khi synthesis, coverage không đều, lỗi thay thế / chèn / xóa.</p>
+    <div class="drop" data-input="simFile"><strong>Kéo thả tệp oligos.fasta</strong>(lấy từ kết quả Encode)<div class="fname"></div></div>
+    <input type="file" id="simFile" hidden>
+    <div class="grid">
+      <div><label>Coverage trung bình (reads/oligo)</label><input id="cov" type="number" value="30" min="1"></div>
+      <div><label>Tỷ lệ oligo bị mất</label><input id="drop" type="number" value="0.02" step="0.01" min="0" max="1"></div>
+      <div><label>Lỗi thay thế / nt</label><input id="psub" type="number" value="0.005" step="0.001" min="0"></div>
+      <div><label>Lỗi chèn / nt</label><input id="pins" type="number" value="0.0005" step="0.0005" min="0"></div>
+      <div><label>Lỗi xóa / nt</label><input id="pdel" type="number" value="0.001" step="0.0005" min="0"></div>
+    </div>
+    <button class="go" id="simGo">Tạo reads</button>
+    <div class="result" id="simRes"></div>
+  </section>
+
+  <!-- DECODE -->
+  <section class="panel card" id="dec">
+    <div class="two">
+      <div><div class="drop" data-input="decReads"><strong>Kéo thả tệp reads</strong>FASTQ, FASTA hoặc TXT (có thể .gz)<div class="fname"></div></div><input type="file" id="decReads" hidden></div>
+      <div><div class="drop" data-input="decMan"><strong>Kéo thả manifest.json</strong>(lấy từ kết quả Encode)<div class="fname"></div></div><input type="file" id="decMan" hidden></div>
+    </div>
+    <p></p>
+    <button class="go" id="decGo">Decode</button>
+    <div class="result" id="decRes"></div>
+  </section>
+
+  <h2 class="sec" id="team">Thành viên</h2>
+  <div class="team">
+    <div class="card person"><div class="avatar">N</div><div><b>Dr. Nguyễn Thị Bích Ngọc</b><span class="role">Principal Investigator</span></div></div>
+    <div class="card person"><div class="avatar">H</div><div><b>Cao Nguyễn Quang Huy</b><span class="role">Lab member</span></div></div>
+  </div>
+</main>
+<footer><div class="in">© NEC Lab, VNU University of Science (HUS-VNU), Vietnam National University, Hanoi.</div></footer>
+<script>
+const $ = s => document.querySelector(s);
+const files = {};
+const EXT = {text:["txt","md","csv","json","xml","html","log"], image:["png","jpg","jpeg","gif","bmp","tif","tiff","webp","svg"],
+  audio:["mp3","wav","flac","ogg","m4a","aac"], video:["mp4","mov","avi","mkv","webm"], document:["pdf","doc","docx","ppt","pptx","xls","xlsx","odt"],
+  archive:["zip","gz","7z","rar","tar","bz2","xz"]};
+function guessType(name){ const e=(name.split(".").pop()||"").toLowerCase(); for(const [t,l] of Object.entries(EXT)) if(l.includes(e)) return t; return "binary"; }
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); $("#"+b.dataset.tab).classList.add("active");
+});
+document.querySelectorAll(".drop").forEach(d=>{
+  const inp = $("#"+d.dataset.input);
+  const set = f => { files[inp.id]=f; d.querySelector(".fname").textContent = f.name+" ("+fmtBytes(f.size)+")"; if(inp.id==="encFile") $("#dataType").value=guessType(f.name); };
+  d.onclick=()=>inp.click();
+  inp.onchange=()=>inp.files[0]&&set(inp.files[0]);
+  d.ondragover=e=>{e.preventDefault(); d.classList.add("over");};
+  d.ondragleave=()=>d.classList.remove("over");
+  d.ondrop=e=>{e.preventDefault(); d.classList.remove("over"); if(e.dataTransfer.files[0]) set(e.dataTransfer.files[0]);};
+});
+function fmtBytes(n){ return n<1024? n+" B" : n<1048576? (n/1024).toFixed(1)+" kB" : (n/1048576).toFixed(2)+" MB"; }
+const nf = new Intl.NumberFormat("vi-VN");
+const kpi = (v,l)=>`<div class="kpi"><b>${typeof v==="number"?nf.format(v):v}</b><span>${l}</span></div>`;
+const table = o => "<table>"+Object.entries(o).map(([k,v])=>`<tr><td>${k}</td><td>${typeof v==="object"?JSON.stringify(v):v}</td></tr>`).join("")+"</table>";
+const busy = (btn,on,txt)=>{ btn.disabled=on; if(on){btn.dataset.t=btn.textContent; btn.textContent=txt;} else btn.textContent=btn.dataset.t; };
+async function post(url, fd){ const r = await fetch(url,{method:"POST",body:fd}); const j = await r.json().catch(()=>({detail:r.statusText})); if(!r.ok) throw new Error(j.detail||r.statusText); return j; }
+
+fetch("/api/options").then(r=>r.json()).then(o=>{
+  $("#dataType").innerHTML = o.data_types.map(t=>`<option>${t}</option>`).join("");
+  $("#nuss").innerHTML = o.lengths.map(l=>`<option value="${l.nuss}" ${l.nuss===12?"selected":""}>${l.oligo_nt} nt (payload ${l.payload_nt} nt)</option>`).join("");
+});
+
+$("#encGo").onclick = async () => {
+  if(!files.encFile) return alert("Hãy chọn tệp cần encode");
+  const fd = new FormData(); fd.append("file", files.encFile); fd.append("data_type",$("#dataType").value);
+  fd.append("nuss",$("#nuss").value); fd.append("inner_red",$("#innerRed").value); fd.append("outer_red",$("#outerRed").value);
+  const btn=$("#encGo"); busy(btn,true,"Đang encode…");
+  try {
+    const j = await post("/api/encode", fd), s=j.stats;
+    const prev = j.preview.map(x=>`<span class="p">${x.slice(0,20)}</span>${x.slice(20,x.length-21)}<span class="p">${x.slice(-21)}</span>`).join("<br>");
+    $("#encRes").innerHTML = `<div class="msg ok">Đã encode ${files.encFile.name} thành ${nf.format(s.num_oligos)} oligo.</div>
+      <div class="kpis">${kpi(s.num_oligos,"Số oligo cần synthesis")}${kpi(s.oligo_length_nt+" nt","Độ dài mỗi oligo")}${kpi(s.num_outer_redundancy_oligos,"Oligo ECC (outer code)")}
+      ${kpi(s.index_bits+" bit","Index")}${kpi(nf.format(s.total_synthesised_nt)+" nt","Tổng nt cần tổng hợp")}${kpi((s.gc_content_mean*100).toFixed(1)+"%","GC trung bình")}</div>
+      <div class="dl"><a href="${j.zip_url}">⬇ Tải tất cả (.zip)</a><a href="${j.fasta_url}">⬇ oligos.fasta</a><a href="${j.manifest_url}">⬇ manifest.json</a></div>
+      <p class="hint">Màu xám là primer 0F (5′) và reverse complement của 0R (3′). Giữ manifest.json để decode sau này.</p>
+      <div class="seq">${prev}</div>
+      <details><summary>Toàn bộ thống kê và tham số</summary>${table(s)}${table(j.params)}${table(j.manifest.primers)}</details>`;
+  } catch(e){ $("#encRes").innerHTML=`<div class="msg err">${e.message}</div>`; }
+  busy(btn,false);
+};
+
+$("#simGo").onclick = async () => {
+  if(!files.simFile) return alert("Hãy chọn tệp oligos.fasta");
+  const fd = new FormData(); fd.append("oligos", files.simFile);
+  [["coverage","#cov"],["dropout","#drop"],["p_sub","#psub"],["p_ins","#pins"],["p_del","#pdel"]].forEach(([k,s])=>fd.append(k,$(s).value));
+  const btn=$("#simGo"); busy(btn,true,"Đang mô phỏng…");
+  try {
+    const j = await post("/api/simulate", fd), s=j.stats;
+    $("#simRes").innerHTML = `<div class="msg ok">Đã tạo ${nf.format(s.reads)} reads.</div>
+      <div class="kpis">${kpi(s.reads,"Reads")}${kpi(s.oligos_dropped,"Oligo bị mất (synthesis)")}${kpi(s.oligos_never_read,"Oligo không được đọc")}</div>
+      <div class="dl"><a href="${j.fastq_url}">⬇ simulated_reads.fastq.gz</a></div><p class="hint">Kéo tệp này cùng manifest.json sang tab Decode.</p>`;
+  } catch(e){ $("#simRes").innerHTML=`<div class="msg err">${e.message}</div>`; }
+  busy(btn,false);
+};
+
+$("#decGo").onclick = async () => {
+  if(!files.decReads || !files.decMan) return alert("Hãy chọn tệp reads và manifest.json");
+  const fd = new FormData(); fd.append("reads", files.decReads); fd.append("manifest", files.decMan);
+  const btn=$("#decGo"); busy(btn,true,"Đang decode…");
+  try {
+    const j = await post("/api/decode", fd), s=j.stats||{};
+    const blocks = (s.blocks||[]).map(b=>`Block ${b.block}: mất ${b.lost_sequences}/${b.max_correctable} oligo cho phép, ${b.status}`).join("<br>");
+    const k = s.reads_total ? `<div class="kpis">${kpi(s.reads_total,"Reads đầu vào")}${kpi(s.reads_with_payload,"Reads tìm thấy primer")}
+      ${kpi(s.reads_inner_corrected,"Reads được inner ECC sửa")}${kpi(s.indices_recovered+" / "+s.indices_expected,"Oligo khôi phục được")}</div>` : "";
+    $("#decRes").innerHTML = j.ok
+      ? `<div class="msg ok">Giải mã thành công: ${j.filename} (${fmtBytes(j.size)}, dạng ${j.data_type}), SHA-256 khớp.</div>${k}
+         <div class="dl"><a href="${j.file_url}">⬇ Tải tệp gốc</a></div><p class="hint">${blocks}</p><details><summary>Chi tiết</summary>${table(s)}</details>`
+      : `<div class="msg err">Giải mã thất bại: ${j.error||"checksum không khớp"}</div>${k}<p class="hint">${blocks}</p>`;
+  } catch(e){ $("#decRes").innerHTML=`<div class="msg err">${e.message}</div>`; }
+  busy(btn,false);
+};
+</script>
+</body>
+</html>
